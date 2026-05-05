@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Jurnal Magang Premium</title>
+    
+    <!-- Link Manifest PWA (Biar bisa diinstal di HP) -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+
+    <style>
+        /* === TAMPILAN PREMIUM DARK GLASSMORPHISM === */
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+
+        :root {
+            --bg-dark: #0f172a;
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --primary-glow: #38bdf8;
+            --accent: #f59e0b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        /* Custom Scrollbar Mewah */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-dark); }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--primary-glow); }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        /* HEADER ELEGAN */
+        .header {
+            padding: 50px 20px;
+            text-align: center;
+            position: relative;
+            z-index: 10;
+        }
+        .header h1 { 
+            margin: 0; font-size: 36px; font-weight: 700;
+            background: linear-gradient(to right, #38bdf8, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 1px;
+            text-shadow: 0 0 30px rgba(56, 189, 248, 0.3);
+        }
+        .header p { margin: 10px 0 0; font-size: 16px; color: var(--text-muted); }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 20px 100px 20px;
+        }
+
+        /* FLOATING ACTION BUTTON (SUPER RESPONSIVE) */
+        .btn-tambah {
+            position: fixed;
+            bottom: 30px; right: 30px;
+            background: linear-gradient(135deg, #0ea5e9, #3b82f6);
+            color: white; border: none;
+            padding: 18px 30px; font-size: 16px; font-weight: 600;
+            border-radius: 50px; cursor: pointer; z-index: 900;
+            box-shadow: 0 10px 30px rgba(14, 165, 233, 0.4);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex; align-items: center; gap: 10px;
+        }
+        .btn-tambah:hover {
+            transform: scale(1.05) translateY(-5px);
+            box-shadow: 0 15px 40px rgba(14, 165, 233, 0.6);
+        }
+
+        /* GRID & KARTU JURNAL */
+        .grid-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 25px;
+            margin-top: 20px;
+        }
+
+        .card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 25px;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s ease;
+            opacity: 0; /* Untuk animasi scroll */
+            transform: translateY(40px); /* Untuk animasi scroll */
+        }
+        
+        /* Animasi Scroll Muncul */
+        .card.show { opacity: 1; transform: translateY(0); }
+
+        .card::before {
+            content: ''; position: absolute;
+            top: 0; left: 0; width: 4px; height: 100%;
+            background: linear-gradient(to bottom, #38bdf8, #818cf8);
+            transition: 0.4s ease;
+        }
+        .card:hover {
+            transform: translateY(-10px);
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(56, 189, 248, 0.3);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4), inset 0 0 20px rgba(56, 189, 248, 0.05);
+        }
+        .card:hover::before { width: 100%; opacity: 0.1; }
+
+        .card h3 { margin: 0 0 8px 0; font-size: 22px; color: #fff; }
+        .card p { margin: 0; color: var(--accent); font-size: 14px; font-weight: 600;}
+        .card .task-count {
+            margin-top: 20px; display: inline-block;
+            background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.2);
+            padding: 6px 15px; border-radius: 30px; font-size: 12px;
+            color: var(--primary-glow); font-weight: 600;
+        }
+
+        /* MODAL KACA (GLASSMORPHISM) */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            display: none; justify-content: center; align-items: center; z-index: 1000;
+            opacity: 0; transition: opacity 0.3s ease;
+        }
+        .modal-overlay.active { display: flex; opacity: 1; }
+
+        .modal-content {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid var(--glass-border);
+            padding: 35px; border-radius: 24px; width: 90%; max-width: 500px;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.5);
+            position: relative;
+            transform: scale(0.8) translateY(30px);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .modal-overlay.active .modal-content { transform: scale(1) translateY(0); }
+
+        .close-btn {
+            position: absolute; top: 20px; right: 25px;
+            font-size: 28px; cursor: pointer; color: var(--text-muted);
+            transition: 0.3s;
+        }
+        .close-btn:hover { color: #ef4444; transform: rotate(90deg); }
+
+        /* INPUT FORM ESTETIK */
+        .form-group { display: flex; flex-direction: column; gap: 20px; margin-top: 25px; }
+        .form-group label { font-size: 14px; color: var(--text-muted); margin-bottom: -10px; }
+        input[type="date"], input[type="text"] {
+            background: rgba(0,0,0,0.2); border: 1px solid var(--glass-border);
+            padding: 16px; border-radius: 12px; color: white; font-size: 15px;
+            outline: none; transition: 0.3s; font-family: 'Poppins', sans-serif;
+        }
+        input:focus { border-color: var(--primary-glow); box-shadow: 0 0 15px rgba(56, 189, 248, 0.2); }
+        
+        .btn-submit {
+            background: linear-gradient(135deg, #10b981, #059669); color: white;
+            border: none; padding: 16px; border-radius: 12px; font-weight: 600;
+            font-size: 16px; cursor: pointer; transition: 0.3s; margin-top: 10px;
+        }
+        .btn-submit:hover { box-shadow: 0 10px 20px rgba(16, 185, 129, 0.3); transform: translateY(-2px); }
+
+        /* LIST DETAIL JURNAL */
+        .jurnal-list { list-style: none; padding: 0; margin-top: 25px; max-height: 400px; overflow-y: auto; padding-right: 5px;}
+        .jurnal-item {
+            background: rgba(255,255,255,0.02); border: 1px solid var(--glass-border);
+            padding: 18px; margin-bottom: 15px; border-radius: 16px;
+            display: flex; justify-content: space-between; align-items: center;
+            transition: 0.3s;
+        }
+        .jurnal-item:hover { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.1); }
+        .jurnal-text { flex-grow: 1; margin-right: 15px; line-height: 1.6; font-size: 15px; }
+        .action-btns { display: flex; gap: 8px; }
+        .btn-icon {
+            border: none; padding: 10px 15px; border-radius: 10px; cursor: pointer; 
+            color: white; font-size: 13px; font-weight: 600; transition: 0.3s;
+        }
+        .btn-edit { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.3); } 
+        .btn-edit:hover { background: #f59e0b; color: white; }
+        .btn-delete { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); } 
+        .btn-delete:hover { background: #ef4444; color: white; }
+
+        /* Responsivitas HP */
+        @media (max-width: 600px) {
+            .header h1 { font-size: 28px; }
+            .btn-tambah { bottom: 20px; right: 20px; padding: 15px 25px; font-size: 14px;}
+            .card { padding: 20px; }
+            .modal-content { padding: 25px; width: 85%; }
+            .jurnal-item { flex-direction: column; align-items: flex-start; gap: 15px; }
+            .action-btns { width: 100%; justify-content: flex-end; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>JURNAL MAGANG</h1>
+        <p style="font-size: 18px; color: var(--accent); margin-top: 15px;">Halo mas bro rixsan, mau ngisi apa hari ini? ☕</p>
+    </div>
+
+    <div class="container">
+        <div class="grid-cards" id="cardContainer">
+            <!-- Render JS -->
+        </div>
+    </div>
+
+    <!-- Tombol Mengambang (Floating Action Button) -->
+    <button class="btn-tambah" onclick="bukaModalForm()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        Tambah Jurnal
+    </button>
+
+    <!-- MODAL FORM -->
+    <div class="modal-overlay" id="modalForm">
+        <div class="modal-content">
+            <span class="close-btn" onclick="tutupModal('modalForm')">&times;</span>
+            <h2 id="modalFormTitle" style="margin-top:0;">Tambah Jurnal</h2>
+            <form id="formJurnal" class="form-group">
+                <input type="hidden" id="editId">
+                <label>Tanggal Kegiatan:</label>
+                <input type="date" id="tanggal" required>
+                <label>Deskripsi Kegiatan:</label>
+                <input type="text" id="kegiatan" placeholder="Ketik kegiatan hari ini..." required autocomplete="off">
+                <button type="submit" class="btn-submit" id="btnSimpan">Simpan Jurnal</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DETAIL -->
+    <div class="modal-overlay" id="modalDetail">
+        <div class="modal-content" style="max-width: 650px;">
+            <span class="close-btn" onclick="tutupModal('modalDetail')">&times;</span>
+            <h2 id="detailTanggalTitle" style="margin-top:0; color: var(--primary-glow);">Detail Kegiatan</h2>
+            <ul class="jurnal-list" id="listJurnalDetail">
+                <!-- Render JS -->
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const cardContainer = document.getElementById('cardContainer');
+        const listJurnalDetail = document.getElementById('listJurnalDetail');
+        const formJurnal = document.getElementById('formJurnal');
+        
+        let dataJurnal = JSON.parse(localStorage.getItem('jurnalMagangPremium')) || [];
+
+        // Observer untuk efek scroll (Animasi elemen saat masuk layar)
+        const scrollObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if(entry.isIntersecting) {
+                    entry.target.classList.add('show');
+                }
+            });
+        }, { threshold: 0.1 });
+
+        function renderCards() {
+            cardContainer.innerHTML = ''; 
+            
+            const grupTanggal = {};
+            dataJurnal.forEach(jurnal => {
+                if(!grupTanggal[jurnal.tanggal]) grupTanggal[jurnal.tanggal] = [];
+                grupTanggal[jurnal.tanggal].push(jurnal);
+            });
+
+            // Urutkan dari yang TERBARU ke yang terlama (Lebih logis buat jurnal)
+            const arrayTanggal = Object.keys(grupTanggal).sort((a, b) => new Date(b) - new Date(a));
+
+            arrayTanggal.forEach((tgl, index) => {
+                const dateObj = new Date(tgl);
+                const namaHari = dateObj.toLocaleDateString('id-ID', { weekday: 'long' });
+                const tanggalLengkap = dateObj.toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' });
+                const jumlahKegiatan = grupTanggal[tgl].length;
+
+                const card = document.createElement('div');
+                card.className = 'card';
+                // Delay animasi berdasarkan urutan
+                card.style.transitionDelay = `${index * 0.05}s`;
+                card.onclick = () => bukaDetailCard(tgl, `${namaHari}, ${tanggalLengkap}`);
+                
+                card.innerHTML = `
+                    <h3>${namaHari}</h3>
+                    <p>${tanggalLengkap}</p>
+                    <span class="task-count">⚡ ${jumlahKegiatan} Kegiatan</span>
+                `;
+                cardContainer.appendChild(card);
+                scrollObserver.observe(card); // Pasang observer efek scroll
+            });
+        }
+
+        formJurnal.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const inputTanggal = document.getElementById('tanggal').value;
+            const inputKegiatan = document.getElementById('kegiatan').value;
+            const editId = document.getElementById('editId').value;
+
+            if (editId) {
+                const index = dataJurnal.findIndex(j => j.id == editId);
+                dataJurnal[index].tanggal = inputTanggal;
+                dataJurnal[index].kegiatan = inputKegiatan;
+            } else {
+                dataJurnal.push({ id: Date.now(), tanggal: inputTanggal, kegiatan: inputKegiatan });
+            }
+
+            localStorage.setItem('jurnalMagangPremium', JSON.stringify(dataJurnal));
+            renderCards();
+            tutupModal('modalForm');
+            
+            if(document.getElementById('modalDetail').classList.contains('active')) {
+                bukaDetailCard(inputTanggal, document.getElementById('detailTanggalTitle').innerText);
+            }
+        });
+
+        function bukaDetailCard(tanggalFilter, judulFormat) {
+            document.getElementById('detailTanggalTitle').innerText = judulFormat;
+            listJurnalDetail.innerHTML = ''; 
+
+            const kegiatanHariIni = dataJurnal.filter(j => j.tanggal === tanggalFilter);
+
+            kegiatanHariIni.forEach(jurnal => {
+                const li = document.createElement('li');
+                li.className = 'jurnal-item';
+                li.innerHTML = `
+                    <div class="jurnal-text">${jurnal.kegiatan}</div>
+                    <div class="action-btns">
+                        <button class="btn-icon btn-edit" onclick="editJurnal(${jurnal.id})">Edit</button>
+                        <button class="btn-icon btn-delete" onclick="hapusJurnal(${jurnal.id}, '${tanggalFilter}', '${judulFormat}')">Hapus</button>
+                    </div>
+                `;
+                listJurnalDetail.appendChild(li);
+            });
+
+            document.getElementById('modalDetail').classList.add('active');
+        }
+
+        function hapusJurnal(id, tglFilter, judulFilter) {
+            if(confirm("Hapus kegiatan ini dari sistem?")) {
+                dataJurnal = dataJurnal.filter(j => j.id !== id);
+                localStorage.setItem('jurnalMagangPremium', JSON.stringify(dataJurnal));
+                
+                const sisaKegiatan = dataJurnal.filter(j => j.tanggal === tglFilter);
+                renderCards(); 
+                
+                if(sisaKegiatan.length > 0) {
+                    bukaDetailCard(tglFilter, judulFilter); 
+                } else {
+                    tutupModal('modalDetail'); 
+                }
+            }
+        }
+
+        function editJurnal(id) {
+            const jurnal = dataJurnal.find(j => j.id === id);
+            document.getElementById('tanggal').value = jurnal.tanggal;
+            document.getElementById('kegiatan').value = jurnal.kegiatan;
+            document.getElementById('editId').value = jurnal.id;
+            document.getElementById('modalFormTitle').innerText = "Edit Jurnal";
+            
+            tutupModal('modalDetail'); 
+            setTimeout(() => document.getElementById('modalForm').classList.add('active'), 300);
+        }
+
+        function bukaModalForm() {
+            formJurnal.reset();
+            document.getElementById('editId').value = '';
+            document.getElementById('modalFormTitle').innerText = "Tambah Jurnal Baru";
+            document.getElementById('tanggal').value = new Date().toISOString().split('T')[0];
+            document.getElementById('modalForm').classList.add('active');
+        }
+
+        function tutupModal(idModal) {
+            document.getElementById(idModal).classList.remove('active');
+        }
+
+        // Service Worker Setup biar jadi PWA (Bisa diinstall & Offline)
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').then(reg => {
+                    console.log('Sistem Offline Aktif Lur!', reg.scope);
+                }).catch(err => {
+                    console.log('Gagal pasang sistem offline:', err);
+                });
+            });
+        }
+
+        renderCards();
+    </script>
+</body>
+</html>
